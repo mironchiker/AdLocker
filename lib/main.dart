@@ -10,6 +10,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'update.dart';
 
+// ─── Палитра ────────────────────────────────────────────────
+const Color kBg = Color(0xFF06020C);
+const Color kSurface = Color(0xFF0F0619);
+const Color kCard = Color(0xFF181029);
+const Color kCardBorder = Color(0x1AFFFFFF);
+const Color kPrimary = Color(0xFF9D4EDD);
+const Color kAccent = Color(0xFFC77DFF);
+const Color kGreen = Color(0xFF3DFFA0);
+const Color kCyan = Color(0xFF38E8FF);
+const Color kRed = Color(0xFFFF5C7A);
+const Color kMuted = Color(0xFF7D7691);
+
 void main() {
   runZonedGuarded(() {
     WidgetsFlutterBinding.ensureInitialized();
@@ -24,24 +36,50 @@ class AdLockerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final base = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide.none,
+    );
+
     return MaterialApp(
       title: 'AdLocker',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF07020D),
-        primaryColor: const Color(0xFF9D4EDD),
+        scaffoldBackgroundColor: kBg,
+        primaryColor: kPrimary,
+        dividerColor: Colors.white10,
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF9D4EDD),
-          secondary: Color(0xFFC77DFF),
-          surface: Color(0xFF120724),
+          primary: kPrimary,
+          secondary: kAccent,
+          surface: kSurface,
+          error: kRed,
         ),
-        cardColor: const Color(0xFF190B33),
+        cardColor: kCard,
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF07020D),
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
+          centerTitle: false,
+          titleTextStyle: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
+            color: Colors.white,
+          ),
         ),
-        fontFamily: 'monospace',
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: kSurface,
+          hintStyle: const TextStyle(color: kMuted, fontSize: 13),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          border: base,
+          enabledBorder: base,
+          focusedBorder: base.copyWith(
+            borderSide: const BorderSide(color: kPrimary, width: 1.2),
+          ),
+        ),
       ),
       home: const MainNavigationScreen(),
     );
@@ -95,17 +133,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ],
       ),
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: Colors.white.withAlpha(20), width: 1)),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: kCardBorder)),
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
-          backgroundColor: const Color(0xFF0D041A),
-          selectedItemColor: const Color(0xFFC77DFF),
-          unselectedItemColor: Colors.grey[600],
+          backgroundColor: kSurface,
+          selectedItemColor: kAccent,
+          unselectedItemColor: kMuted,
           selectedFontSize: 11,
           unselectedFontSize: 11,
           type: BottomNavigationBarType.fixed,
+          elevation: 0,
           onTap: (index) => setState(() => _currentIndex = index),
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.shield_rounded), label: 'ЩИТ'),
@@ -415,17 +454,18 @@ class _DashboardViewState extends State<DashboardView> with WidgetsBindingObserv
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-        backgroundColor: isError ? Colors.redAccent[700] : const Color(0xFF9D4EDD),
+        content: Text(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+        backgroundColor: isError ? kRed : kPrimary,
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(14),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).primaryColor;
     final filtered = _logs
         .where((e) => e.domain.toLowerCase().contains(_searchFilter.toLowerCase()))
         .toList();
@@ -434,19 +474,9 @@ class _DashboardViewState extends State<DashboardView> with WidgetsBindingObserv
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              width: 9,
-              height: 9,
-              margin: const EdgeInsets.only(right: 8),
-              decoration: BoxDecoration(
-                color: _isActive ? const Color(0xFF00FF66) : Colors.grey[600],
-                shape: BoxShape.circle,
-              ),
-            ),
-            const Text(
-              'ADLOCKER ENGINE',
-              style: TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.bold, fontSize: 16),
-            ),
+            _StatusDot(active: _isActive),
+            const SizedBox(width: 10),
+            const Text('ADLOCKER ENGINE'),
           ],
         ),
         actions: [
@@ -465,81 +495,39 @@ class _DashboardViewState extends State<DashboardView> with WidgetsBindingObserv
             icon: const Icon(Icons.delete_sweep_rounded),
             onPressed: _clearLogsOnly,
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
-          const SizedBox(height: 12),
-          Center(
-            child: GestureDetector(
-              onTap: _toggleProtection,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                width: 135,
-                height: 135,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _isActive ? primary.withAlpha(45) : Colors.white.withAlpha(10),
-                  border: Border.all(
-                    color: _isActive ? const Color(0xFF00FF66) : Colors.grey[700]!,
-                    width: 3,
-                  ),
-                ),
-                child: _isLoading
-                    ? const Padding(
-                        padding: EdgeInsets.all(40.0),
-                        child: CircularProgressIndicator(strokeWidth: 3),
-                      )
-                    : Icon(
-                        _isActive ? Icons.verified_user_rounded : Icons.shield_outlined,
-                        size: 60,
-                        color: _isActive ? const Color(0xFF00FF66) : Colors.grey[600],
-                      ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            _isLoading
-                ? 'ЗАГРУЗКА...'
-                : (_isActive ? 'СИНХОУЛ 0.0.0.0 АКТИВЕН' : 'ЗАЩИТА ВЫКЛЮЧЕНА'),
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              color: _isActive ? const Color(0xFF00FF66) : Colors.grey[500],
+          const SizedBox(height: 6),
+          _buildHero(),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                _buildStatCard(Icons.block_rounded, 'БЛОК 0.0.0.0', '$_blockedCount', kRed),
+                const SizedBox(width: 10),
+                _buildStatCard(Icons.swap_vert_rounded, 'ВСЕГО DNS', '$_totalQueries', kCyan),
+                const SizedBox(width: 10),
+                _buildStatCard(Icons.rule_rounded, 'ПРАВИЛ', '$_rulesCount', kAccent),
+              ],
             ),
           ),
           const SizedBox(height: 16),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                _buildStatCard('БЛОК 0.0.0.0', '$_blockedCount', Colors.redAccent),
-                const SizedBox(width: 8),
-                _buildStatCard('ВСЕГО DNS', '$_totalQueries', const Color(0xFF00E5FF)),
-                const SizedBox(width: 8),
-                _buildStatCard('ПРАВИЛ', '$_rulesCount', primary),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
               onChanged: (v) => setState(() => _searchFilter = v),
-              style: const TextStyle(fontSize: 12),
-              decoration: InputDecoration(
+              style: const TextStyle(fontSize: 13),
+              decoration: const InputDecoration(
                 hintText: 'Поиск по доменам...',
-                hintStyle: TextStyle(color: Colors.grey[600], fontSize: 12),
-                prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                filled: true,
-                fillColor: const Color(0xFF130724),
-                contentPadding: EdgeInsets.zero,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                prefixIcon: Icon(Icons.search_rounded, size: 18, color: kMuted),
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Expanded(
             child: filtered.isEmpty
                 ? Center(
@@ -547,42 +535,57 @@ class _DashboardViewState extends State<DashboardView> with WidgetsBindingObserv
                       _logs.isEmpty
                           ? (_isActive ? 'Трафик фильтруется без задержек...' : 'Включите защиту')
                           : 'Ничего не найдено',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                      style: const TextStyle(color: kMuted, fontSize: 12),
                     ),
                   )
                 : ListView.builder(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     itemCount: filtered.length,
                     itemBuilder: (ctx, idx) {
                       final item = filtered[idx];
+                      final accent = item.blocked ? kRed : kGreen;
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(6),
+                          color: kCard,
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: item.blocked ? Colors.redAccent.withAlpha(90) : Colors.white.withAlpha(12),
+                            color: item.blocked ? kRed.withAlpha(60) : kCardBorder,
                           ),
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              item.blocked ? Icons.block_rounded : Icons.check_circle_outline,
-                              size: 16,
-                              color: item.blocked ? Colors.redAccent : const Color(0xFF00FF66),
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: accent.withAlpha(28),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                item.blocked ? Icons.block_rounded : Icons.check_rounded,
+                                size: 15,
+                                color: accent,
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(item.domain, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                              child: Text(
+                                item.domain,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5),
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               item.blocked ? '0.0.0.0' : 'PASS',
                               style: TextStyle(
+                                fontFamily: 'monospace',
                                 fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: item.blocked ? Colors.redAccent : Colors.grey[500],
+                                fontWeight: FontWeight.w700,
+                                color: accent,
                               ),
                             ),
                           ],
@@ -596,22 +599,124 @@ class _DashboardViewState extends State<DashboardView> with WidgetsBindingObserv
     );
   }
 
-  Widget _buildStatCard(String label, String value, Color accent) {
+  Widget _buildHero() {
+    final color = _isActive ? kGreen : kMuted;
+    final label = _isLoading
+        ? 'ЗАГРУЗКА...'
+        : (_isActive ? 'СИНХОУЛ 0.0.0.0 АКТИВЕН' : 'ЗАЩИТА ВЫКЛЮЧЕНА');
+
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: _toggleProtection,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+            width: 150,
+            height: 150,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: _isActive ? [kPrimary.withAlpha(90), kCard] : [kCard, kSurface],
+              ),
+              border: Border.all(color: color.withAlpha(_isActive ? 200 : 80), width: 2),
+              boxShadow: _isActive
+                  ? [BoxShadow(color: kGreen.withAlpha(55), blurRadius: 32, spreadRadius: 2)]
+                  : const <BoxShadow>[],
+            ),
+            child: Center(
+              child: _isLoading
+                  ? const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: CircularProgressIndicator(strokeWidth: 3),
+                    )
+                  : Icon(
+                      _isActive ? Icons.verified_user_rounded : Icons.shield_outlined,
+                      size: 64,
+                      color: color,
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: color.withAlpha(28),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatCard(IconData icon, String label, String value, Color accent) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: accent.withAlpha(50)),
+          color: kCard,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: accent.withAlpha(45)),
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: accent)),
-            const SizedBox(height: 4),
-            Text(label, style: TextStyle(fontSize: 9, color: Colors.grey[400], fontWeight: FontWeight.bold)),
+            Icon(icon, size: 18, color: accent),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 9,
+                letterSpacing: 0.6,
+                color: kMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StatusDot extends StatelessWidget {
+  final bool active;
+
+  const _StatusDot({required this.active});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? kGreen : kMuted;
+    return Container(
+      width: 9,
+      height: 9,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: active ? [BoxShadow(color: kGreen.withAlpha(150), blurRadius: 8)] : null,
       ),
     );
   }
@@ -663,45 +768,77 @@ class _WhitelistViewState extends State<WhitelistView> {
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('БЕЛЫЙ СПИСОК')),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(14.0),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _controller,
-                    style: const TextStyle(fontSize: 12),
-                    decoration: InputDecoration(
-                      hintText: 'Разрешить домен...',
-                      filled: true,
-                      fillColor: const Color(0xFF130724),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-                    ),
+                    style: const TextStyle(fontSize: 13),
+                    onSubmitted: _add,
+                    decoration: const InputDecoration(hintText: 'Разрешить домен...'),
                   ),
                 ),
-                const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.add_circle, color: Color(0xFF9D4EDD), size: 32),
-                  onPressed: () => _add(_controller.text),
+                const SizedBox(width: 10),
+                Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: [kPrimary, kAccent]),
+                    boxShadow: [BoxShadow(color: Color(0x559D4EDD), blurRadius: 14)],
+                  ),
+                  child: IconButton(
+                    icon: const Icon(Icons.add_rounded, color: Colors.white),
+                    onPressed: () => _add(_controller.text),
+                  ),
                 ),
               ],
             ),
           ),
           Expanded(
             child: _items.isEmpty
-                ? Center(child: Text('Список пуст', style: TextStyle(color: Colors.grey[600], fontSize: 12)))
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Icon(Icons.playlist_add_rounded, size: 44, color: kMuted),
+                        SizedBox(height: 10),
+                        Text('Список пуст', style: TextStyle(color: kMuted, fontSize: 12)),
+                      ],
+                    ),
+                  )
                 : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     itemCount: _items.length,
-                    itemBuilder: (ctx, idx) => ListTile(
-                      title: Text(_items[idx], style: const TextStyle(fontSize: 13)),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.redAccent, size: 18),
-                        onPressed: () => _remove(_items[idx]),
+                    itemBuilder: (ctx, idx) => Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      color: kCard,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: kCardBorder),
+                      ),
+                      child: ListTile(
+                        leading: const Icon(Icons.language_rounded, color: kAccent, size: 20),
+                        title: Text(
+                          _items[idx],
+                          style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded, color: kRed, size: 20),
+                          onPressed: () => _remove(_items[idx]),
+                        ),
                       ),
                     ),
                   ),
@@ -751,28 +888,68 @@ class _SettingsViewState extends State<SettingsView> {
     setState(() => _blockSdk = val);
   }
 
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1,
+          color: kMuted,
+        ),
+      ),
+    );
+  }
+
+  Widget _group(List<Widget> children) {
+    final items = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) {
+        items.add(const Divider(height: 1, indent: 16, endIndent: 16, color: Colors.white10));
+      }
+      items.add(children[i]);
+    }
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: kCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: kCardBorder),
+      ),
+      child: Column(children: items),
+    );
+  }
+
   Widget _buildSocialLink(IconData icon, String label, String url, Color color) {
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => openExternalUrl(url),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: color.withAlpha(90)),
-          ),
-          child: Column(
-            children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: color,
-                child: Icon(icon, color: Colors.white, size: 20),
-              ),
-              const SizedBox(height: 8),
-              Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ],
+      child: Material(
+        color: kCard,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => openExternalUrl(url),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: color.withAlpha(90)),
+            ),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: color.withAlpha(45),
+                  child: Icon(icon, color: color, size: 20),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -784,46 +961,50 @@ class _SettingsViewState extends State<SettingsView> {
     return Scaffold(
       appBar: AppBar(title: const Text('НАСТРОЙКИ ДВИЖКА')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          SwitchListTile(
-            title: const Text('Фильтрация трекеров', style: TextStyle(fontSize: 13)),
-            subtitle: Text('Блокировка сбора телеметрии и аналитики', style: TextStyle(color: Colors.grey[500], fontSize: 11)),
-            value: _blockTrackers,
-            activeColor: const Color(0xFF9D4EDD),
-            onChanged: _setTrackers,
-          ),
-          SwitchListTile(
-            title: const Text('Блокировка мобильных сетей', style: TextStyle(fontSize: 13)),
-            subtitle: Text('AdMob, AppLovin, UnityAds, Яндекс Директ', style: TextStyle(color: Colors.grey[500], fontSize: 11)),
-            value: _blockSdk,
-            activeColor: const Color(0xFF9D4EDD),
-            onChanged: _setSdk,
-          ),
-          const Divider(color: Colors.white12, height: 30),
-          ListTile(
-            title: const Text('Основной Upstream DNS', style: TextStyle(fontSize: 13)),
-            subtitle: Text('xbox-dns.ru (111.88.96.50)', style: TextStyle(color: Colors.grey[500], fontSize: 11)),
-            trailing: const Icon(Icons.dns_rounded, color: Color(0xFF00E5FF)),
-          ),
-          ListTile(
-            title: const Text('Fallback DNS', style: TextStyle(fontSize: 13)),
-            subtitle: Text('AdGuard (94.140.14.14)', style: TextStyle(color: Colors.grey[500], fontSize: 11)),
-            trailing: const Icon(Icons.shield_moon_rounded, color: Color(0xFFC77DFF)),
-          ),
-          const Divider(color: Colors.white12, height: 30),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              'СВЯЗЬ',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey[500]),
+          _sectionTitle('ФИЛЬТРАЦИЯ'),
+          _group([
+            SwitchListTile(
+              title: const Text('Фильтрация трекеров', style: TextStyle(fontSize: 13)),
+              subtitle: const Text(
+                'Блокировка сбора телеметрии и аналитики',
+                style: TextStyle(color: kMuted, fontSize: 11),
+              ),
+              value: _blockTrackers,
+              activeColor: kAccent,
+              onChanged: _setTrackers,
             ),
-          ),
+            SwitchListTile(
+              title: const Text('Блокировка мобильных сетей', style: TextStyle(fontSize: 13)),
+              subtitle: const Text(
+                'AdMob, AppLovin, UnityAds, Яндекс Директ',
+                style: TextStyle(color: kMuted, fontSize: 11),
+              ),
+              value: _blockSdk,
+              activeColor: kAccent,
+              onChanged: _setSdk,
+            ),
+          ]),
+          _sectionTitle('DNS'),
+          _group([
+            const ListTile(
+              title: Text('Основной Upstream DNS', style: TextStyle(fontSize: 13)),
+              subtitle: Text('xbox-dns.ru (111.88.96.50)', style: TextStyle(color: kMuted, fontSize: 11)),
+              trailing: Icon(Icons.dns_rounded, color: kCyan),
+            ),
+            const ListTile(
+              title: Text('Fallback DNS', style: TextStyle(fontSize: 13)),
+              subtitle: Text('AdGuard (94.140.14.14)', style: TextStyle(color: kMuted, fontSize: 11)),
+              trailing: Icon(Icons.shield_moon_rounded, color: kAccent),
+            ),
+          ]),
+          _sectionTitle('СВЯЗЬ'),
           Row(
             children: [
               _buildSocialLink(Icons.send_rounded, 'Telegram', 'https://t.me/kinww', const Color(0xFF2AABEE)),
               const SizedBox(width: 10),
-              _buildSocialLink(Icons.code_rounded, 'GitHub', 'https://github.com/mironchiker/AdLocker', const Color(0xFF6E40C9)),
+              _buildSocialLink(Icons.code_rounded, 'GitHub', 'https://github.com/mironchiker/AdLocker', kPrimary),
             ],
           ),
         ],
